@@ -40,11 +40,10 @@ overrides:
   '@typescript-eslint/visitor-keys': 8.71.1
 
 # esbuild (via tsx/vite dev tooling) needs its postinstall to fetch the platform binary
-onlyBuiltDependencies:
-  - esbuild
-
 # unrs-resolver (via eslint-config-next) gets its native binding from an optional
 # dependency; its postinstall is only a fallback, so skip it explicitly instead of
 # leaving it as an unapproved build script
-ignoredBuiltDependencies:
-  - unrs-resolver
+allowBuilds:
+  esbuild: false
+  sharp: false
+  unrs-resolver: false
