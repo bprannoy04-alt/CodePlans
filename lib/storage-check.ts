@@ -63,11 +63,14 @@ export function checkPersistentStorage(env: Env = process.env, mountPoints: stri
     ? `In Railway, right-click the service → Attach volume, with mount path ${dir}.`
     : platform === 'fly'
       ? `On Fly.io, keep the [[mounts]] section in fly.toml (destination = "${dir}") and create the volume: fly volumes create codeplans_data --size 1.`
-      : `On Render, add a persistent disk mounted at ${dir}.`
+      : platform === 'vercel'
+        ? `Vercel Serverless has no persistent disk for SQLite — set DATABASE_URL to a Postgres URL (e.g. Supabase).`
+        : `On Render, add a persistent disk mounted at ${dir}.`
+  const platformLabel = platform === 'fly' ? 'Fly.io' : platform === 'vercel' ? 'Vercel' : platform[0].toUpperCase() + platform.slice(1)
   return {
     ok: false, platform, dir,
     message: `The SQLite database is at ${file}, but ${dir} is not on a persistent volume. `
-      + `${platform === 'fly' ? 'Fly.io' : platform[0].toUpperCase() + platform.slice(1)} replaces the container's files on every deploy, so all data would be lost. `
+      + `${platformLabel} replaces the container's files on every deploy, so all data would be lost. `
       + `${how} Or use Postgres by setting DATABASE_URL. To run without a volume on purpose (a throwaway trial), set ALLOW_EPHEMERAL_DB=true.`,
   }
 }

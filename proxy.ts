@@ -12,10 +12,16 @@ export async function proxy(request: NextRequest) {
   if (decision?.action === 'redirect') return NextResponse.redirect(new URL(decision.location, request.url))
   if (decision?.action === 'notFound') return new NextResponse('Not found', { status: 404 })
 
-  // MCP and cron endpoints do their own auth — session redirects would break
-  // them. The health check is for platform probes and must stay public.
-  // Enterprise API routes (/api/ee) check the session themselves.
-  if (pathname.startsWith('/api/mcp') || pathname.startsWith('/api/cron/') || pathname.startsWith('/api/ee/') || pathname === '/api/health') {
+  // MCP, Auth.js, and cron endpoints do their own auth — session redirects
+  // would break them. The health check is for platform probes and must stay
+  // public. Enterprise API routes (/api/ee) check the session themselves.
+  if (
+    pathname.startsWith('/api/auth')
+    || pathname.startsWith('/api/mcp')
+    || pathname.startsWith('/api/cron/')
+    || pathname.startsWith('/api/ee/')
+    || pathname === '/api/health'
+  ) {
     return NextResponse.next()
   }
   return authAdapter.refreshSession(request)

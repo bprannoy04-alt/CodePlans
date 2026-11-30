@@ -49,10 +49,11 @@ export function runtimeDefaults(env: Env): Record<string, string> {
   return out
 }
 
-export function platformName(env: Env): 'railway' | 'fly' | 'render' | null {
+export function platformName(env: Env): 'railway' | 'fly' | 'render' | 'vercel' | null {
   if (env.RAILWAY_ENVIRONMENT || env.RAILWAY_PUBLIC_DOMAIN) return 'railway'
   if (env.FLY_APP_NAME) return 'fly'
   if (env.RENDER) return 'render'
+  if (env.VERCEL || env.VERCEL_URL) return 'vercel'
   return null
 }
 
@@ -60,6 +61,12 @@ function platformUrl(env: Env): string | undefined {
   if (env.RAILWAY_PUBLIC_DOMAIN) return `https://${env.RAILWAY_PUBLIC_DOMAIN}`
   if (env.FLY_APP_NAME) return `https://${env.FLY_APP_NAME}.fly.dev`
   if (env.RENDER_EXTERNAL_URL) return env.RENDER_EXTERNAL_URL
+  // Vercel sets VERCEL_URL without a scheme; prefer the stable production host when present.
+  if (env.VERCEL_PROJECT_PRODUCTION_URL) {
+    const host = env.VERCEL_PROJECT_PRODUCTION_URL.replace(/^https?:\/\//, '')
+    return `https://${host}`
+  }
+  if (env.VERCEL_URL) return `https://${env.VERCEL_URL.replace(/^https?:\/\//, '')}`
   return undefined
 }
 

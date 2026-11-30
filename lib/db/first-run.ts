@@ -57,16 +57,47 @@ export async function createOwnerAccount({ email, password, name, orgName }: Own
   return userId
 }
 
-/** Boot step: create the owner from ADMIN_EMAIL / ADMIN_PASSWORD when the instance is empty. */
-export async function ensureOwnerFromEnv(env: Record<string, string | undefined> = process.env): Promise<'created' | 'skipped'> {
+/**
+ * Boot step: create the owner from ADMIN_EMAIL / ADMIN_PASSWORD when the
+ * instance is empty, or refresh that account's password (and ensure a
+ * privileged role) when the email already exists. Safe for Vercel cold starts.
+ */
+export async function ensureOwnerFromEnv(
+  env: Record<string, string | undefined> = process.env,
+): Promise<'created' | 'updated' | 'skipped'> {
   const email = env.ADMIN_EMAIL || env.SEED_ADMIN_EMAIL
   const password = env.ADMIN_PASSWORD || env.SEED_ADMIN_PASSWORD
-  if (!email || !password || !(await needsSetup())) return 'skipped'
+  if (!email || !password) return 'skipped'
   if (password.length < MIN_PASSWORD_LENGTH) {
     console.error(`[setup] ADMIN_PASSWORD must be at least ${MIN_PASSWORD_LENGTH} characters; owner not created`)
     return 'skipped'
   }
-  await createOwnerAccount({ email, password, name: env.ADMIN_NAME || env.SEED_ADMIN_NAME || 'Admin' })
-  console.log(`[setup] Created owner account ${email} from ADMIN_EMAIL`)
-  return 'created'
+
+  if (await needsSetup()) {
+    await createOwnerAccount({ email, password, name: env.ADMIN_NAME || env.SEED_ADMIN_NAME || 'Admin' })
+    console.log(`[setup] Created owner account ${email} from ADMIN_EMAIL`)
+    return 'created'
+  }
+
+  const existing = await db.query.users.findFirst({ where: eq(users.email, email) })
+  if (!existing) return 'skipped'
+
+  const bcrypt = (await import('bcryptjs')).default
+  const { sql } = await import('drizzle-orm')
+  const passwordMatches = !!existing.passwordHash
+    && await bcrypt.compare(password, existing.passwordHash)
+  // Keep an existing owner; otherwise ensure at least admin so the env account can manage the instance.
+  const privileged = existing.role === 'owner' || existing.role === 'admin'
+  const nextRole = existing.role === 'owner' ? 'owner' : 'admin'
+  const nextName = env.ADMIN_NAME || env.SEED_ADMIN_NAME
+  if (passwordMatches && privileged && (!nextName || existing.name === nextName)) return 'skipped'
+
+  await db.update(users).set({
+    passwordHash: passwordMatches ? existing.passwordHash : await bcrypt.hash(password, 10),
+    role: nextRole,
+    ...(nextName ? { name: nextName } : {}),
+    ...(!passwordMatches ? { sessionVersion: sql`${users.sessionVersion} + 1` } : {}),
+  }).where(eq(users.id, existing.id))
+  console.log(`[setup] Updated account ${email} from ADMIN_EMAIL / ADMIN_PASSWORD`)
+  return 'updated'
 }

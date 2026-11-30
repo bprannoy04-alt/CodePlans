@@ -61,6 +61,13 @@ describe('first-run owner', () => {
     expect(all.map((u: { email: string }) => u.email)).toEqual(['boot@test.local'])
   })
 
+  it('updates password when ADMIN_EMAIL already exists', async () => {
+    const env = { ADMIN_EMAIL: 'boot@test.local', ADMIN_PASSWORD: 'long-enough', ADMIN_NAME: 'Boot' }
+    expect(await ensureOwnerFromEnv(env)).toBe('created')
+    expect(await ensureOwnerFromEnv({ ...env, ADMIN_PASSWORD: 'new-password' })).toBe('updated')
+    expect(await ensureOwnerFromEnv({ ...env, ADMIN_PASSWORD: 'new-password' })).toBe('skipped')
+  })
+
   it('skips without credentials or with a short password', async () => {
     expect(await ensureOwnerFromEnv({})).toBe('skipped')
     expect(await ensureOwnerFromEnv({ ADMIN_EMAIL: 'a@test.local', ADMIN_PASSWORD: 'short' })).toBe('skipped')

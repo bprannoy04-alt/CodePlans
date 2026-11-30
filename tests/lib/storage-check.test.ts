@@ -35,11 +35,13 @@ describe('checkPersistentStorage', () => {
     }
   })
 
-  it('refuses on Fly.io and Render too', () => {
+  it('refuses on Fly.io, Render and Vercel too', () => {
     const fly = checkPersistentStorage(sqlite({ FLY_APP_NAME: 'cp' }), ROOT_ONLY)
     expect(!fly.ok && fly.message).toMatch(/fly volumes create/)
     const render = checkPersistentStorage(sqlite({ RENDER: 'true' }), ROOT_ONLY)
     expect(!render.ok && render.message).toMatch(/persistent disk/)
+    const vercel = checkPersistentStorage(sqlite({ VERCEL: '1', VERCEL_URL: 'cp.vercel.app' }), ROOT_ONLY)
+    expect(!vercel.ok && vercel.message).toMatch(/Supabase|Postgres/)
   })
 
   it('passes when the database directory is a mounted volume', () => {

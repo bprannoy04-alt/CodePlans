@@ -27,6 +27,9 @@ export const {
   auth,
   unstable_update: _nextAuthUpdate,
 } = NextAuth({
+  // Stateless JWT cookies (no server session store) — safe on Vercel Serverless.
+  // AUTH_TRUST_HOST is also set by runtime-env on Railway/Fly/Render/Vercel.
+  trustHost: true,
   providers: [
     Credentials({
       credentials: {
@@ -49,6 +52,8 @@ export const {
       },
     }),
   ],
+  // JWT strategy: HttpOnly + SameSite=Lax session cookie (Secure on HTTPS).
+  // No in-memory session store — works on Vercel Serverless / multi-instance.
   session: { strategy: 'jwt' },
   pages: { signIn: '/login' },
   callbacks: {

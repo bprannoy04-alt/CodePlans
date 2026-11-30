@@ -33,11 +33,15 @@ describe('runtimeDefaults', () => {
     expect(out).toEqual({ REGISTRATION: 'invite', DB_PROVIDER: 'sqlite', DATABASE_URL: 'file:data/codeplans.db' })
   })
 
-  it('derives the public URL from Railway, Fly.io and Render', () => {
+  it('derives the public URL from Railway, Fly.io, Render and Vercel', () => {
     expect(runtimeDefaults({ RAILWAY_PUBLIC_DOMAIN: 'cp.up.railway.app', RAILWAY_ENVIRONMENT: 'production' }))
       .toMatchObject({ AUTH_URL: 'https://cp.up.railway.app', AUTH_TRUST_HOST: 'true' })
     expect(runtimeDefaults({ FLY_APP_NAME: 'cp-team' })).toMatchObject({ AUTH_URL: 'https://cp-team.fly.dev', AUTH_TRUST_HOST: 'true' })
     expect(runtimeDefaults({ RENDER: 'true', RENDER_EXTERNAL_URL: 'https://cp.onrender.com' }).AUTH_URL).toBe('https://cp.onrender.com')
+    expect(runtimeDefaults({ VERCEL: '1', VERCEL_URL: 'cp-git-main.vercel.app' }))
+      .toMatchObject({ AUTH_URL: 'https://cp-git-main.vercel.app', AUTH_TRUST_HOST: 'true' })
+    expect(runtimeDefaults({ VERCEL: '1', VERCEL_URL: 'preview.vercel.app', VERCEL_PROJECT_PRODUCTION_URL: 'codeplans.vercel.app' }))
+      .toMatchObject({ AUTH_URL: 'https://codeplans.vercel.app', AUTH_TRUST_HOST: 'true' })
     expect(runtimeDefaults({ FLY_APP_NAME: 'cp', AUTH_URL: 'https://plans.example.com' }).AUTH_URL).toBeUndefined()
     expect(runtimeDefaults({}).AUTH_TRUST_HOST).toBeUndefined()
     // An explicit AUTH_TRUST_HOST=true leaves AUTH_URL to the request host (multi-host setups).

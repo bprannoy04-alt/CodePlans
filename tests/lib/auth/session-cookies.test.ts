@@ -57,4 +57,10 @@ describe('proxy session check', () => {
     expect(res.headers.get('location')).toBe('http://localhost:3000/login')
     expect(deletesCookie(res)).toBe(false)
   })
+
+  it('lets Auth.js endpoints through without a session', async () => {
+    const res = await proxy(req('/api/auth/session'))
+    expect(res.headers.get('x-middleware-next')).toBe('1')
+    expect(res.status).not.toBe(307)
+  })
 })
